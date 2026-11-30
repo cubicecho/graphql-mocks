@@ -2,8 +2,8 @@
 
 A task-ordered walkthrough: from `npm install` to a component rendering against a
 mock graph, with the options you are most likely to reach for in between. Every
-section links into [the full runtime reference](../packages/graphql-mocks/README.md),
-which documents each option exhaustively — this page is the path through it.
+option is documented in full on [its own page](../packages/graphql-mocks/_agents/docs/options.md) — this page is the path
+through them.
 
 - [What it does](#what-it-does)
 - [Install](#install)
@@ -30,7 +30,7 @@ selection set decides what comes back.
 
 What it is **not**: a server. Mutations resolve, but never write to the pool, and
 there is no persistence between calls. If you need a stateful fake backend, keep
-your own state and answer from it — see [override functions](../packages/graphql-mocks/README.md#a-transport-for-any-operation).
+your own state and answer from it — see [common mistakes](../packages/graphql-mocks/_agents/docs/common-mistakes.md#expecting-a-mutation-to-change-the-pool).
 
 ## Install
 
@@ -66,7 +66,8 @@ Three options are worth setting from the start:
 - **`seed`** makes the whole build reproducible. Every draw — including the ones
   your own `overrides` and `scalars` functions make, since they are handed the
   library's seeded faker — comes from this one number. Without it, a snapshot
-  test is a coin flip.
+  test is a coin flip. Dates also need
+  [a reference date](../packages/graphql-mocks/_agents/docs/common-mistakes.md#expecting-seed-to-fix-dates).
 - **`count`** sizes the pools: a number for every type, or
   `{ User: 10, Todo: 50, _default: 5 }` per type.
 - **`stableIds`** turns identifier fields into readable, collision-free values
@@ -89,7 +90,7 @@ const data = mocks.dataForOperation(UserByIdQuery);
 Fragments, lists, and interface/union fields all work; with a `TypedDocumentNode`
 the return type is inferred from the document. Required variables are auto-filled
 with placeholders just so execution succeeds — by default they do **not** select
-data. See [argument matching](#arguments-do-nothing-until-you-ask) for turning
+data. See [argument matching](../packages/graphql-mocks/_agents/docs/argument-matching.md) for turning
 that on.
 
 When you want one callable that answers *every* operation instead of one at a
@@ -111,7 +112,7 @@ rather than a fresh random draw.
 ### An Apollo client, for a test or a story
 
 ```tsx
-import { ApolloProvider } from '@apollo/client';
+import { ApolloProvider } from '@apollo/client/react';
 import { createMockClient } from '@vantreeseba/graphql-mocks/apollo';
 
 const client = createMockClient(mocks, { delay: 300 });
@@ -156,15 +157,24 @@ const posts = dataOf(m.withResults).searchPosts.results;
 
 ```tsx
 // .storybook/preview.tsx
+import { ApolloProvider } from '@apollo/client/react';
+import { type BuildMocksOptions, buildMocks } from '@vantreeseba/graphql-mocks';
 import { withGraphqlMocks } from '@vantreeseba/graphql-mocks/apollo';
+import type { ComponentType } from 'react';
+
+const buildStoryMocks = (options: BuildMocksOptions) =>
+  buildMocks(schema, { seed: 42, ...options });
 
 export const decorators = [
-  withGraphqlMocks((options) => buildMocks(schema, { seed: 42, ...options }), {
-    wrap: (client, Story) => (
-      <ApolloProvider client={client}>
-        <Story />
-      </ApolloProvider>
-    ),
+  withGraphqlMocks(buildStoryMocks, {
+    wrap: (client, story) => {
+      const Story = story as ComponentType;
+      return (
+        <ApolloProvider client={client}>
+          <Story />
+        </ApolloProvider>
+      );
+    },
   }),
 ];
 
@@ -333,79 +343,14 @@ when you want both axes at once.
 
 ## Things that surprise people
 
-### Pooled objects are cyclic
-
-`post.author` is a pooled `User` whose `posts` contains that same post. Anything
-that walks a mock **generically** — `JSON.stringify`, a snapshot, a deep-equality
-assertion, `structuredClone` — needs a cycle guard, or it ends in
-`RangeError: Maximum call stack size exceeded`. Two exports are that guard:
-
-```ts
-import { select, toPlain } from '@vantreeseba/graphql-mocks';
-
-JSON.stringify(toPlain(mocks.User[0]));      // cycle-free deep copy
-select(mocks.User[0], UserRowFragmentDoc);   // shaped to a document's selection set
-```
-
-Data that came out of `dataForOperation` or a request handler is already
-acyclic — only the pools themselves need this.
-
-### Arguments do nothing until you ask
-
-Argument matching is opt-in, because guessing what an argument means is how a
-mock library starts lying to you:
-
-```ts
-buildMocks(schema, { matchArguments: true });
-```
-
-With it on, three buckets are interpreted — equality against a same-named field,
-search arguments, and paging — and everything else is ignored. Arguments bound to
-variables the library auto-filled are ignored too, so `mocks.mockOperation(UserByIdQuery)`
-with no variables still returns a pooled item rather than nothing.
-
-For a field whose argument only *you* can interpret — an enum like
-`where: LOW_STOCK` — use `argOverrides`, which answers that one field by its
-argument values while everything else still resolves from the graph.
-
-### A mock resolver one level too deep fails silently
-
-Apollo invokes `result` only when `result` itself is a function. A function at
-`result.data` is never called: the mock matches, the component renders nothing,
-and nothing warns.
-
-```ts
-{ request, result: { data: (vars) => ({ … }) } } // never invoked
-{ request, result: (vars) => ({ data: { … } }) } // what Apollo calls
-```
-
-`mockOperation(Doc, (vars) => data)` builds the second shape. For mocks you wrote
-by hand, point `validateMocks` at the module and let it find this and the other
-quiet failures:
-
-```ts
-import * as mocks from './mocks/index.js';
-import { assertValidMocks } from '@vantreeseba/graphql-mocks';
-
-it('every mock is well formed', () => assertValidMocks(mocks));
-```
-
-It reports every problem rather than stopping at the first, and both of its walks
-are cycle-safe, so a module can export a built pool alongside the mocks built
-from it.
-
-### Empty means empty
-
-Nothing produces an empty list from a non-empty pool unless something asked for
-one — `qa: { lists: 'empty' }`, or a `relations` entry of `0` or `null`. So an
-empty state stays empty, including through paging and wrapper types. To empty a
-type everywhere it appears, set its pool to zero instead: `count: { Product: 0 }`.
+Arguments that select nothing until you ask, pools that can't be serialized, a mock resolver
+one level too deep, dates that move under a seed: each is on
+[Common mistakes](../packages/graphql-mocks/_agents/docs/common-mistakes.md), with its fix.
 
 ## Where to go next
 
-- [Runtime reference](../packages/graphql-mocks/README.md) — every option, the
-  argument-matching rules, the request handler, QA presets, scenarios, typed
-  pools, and the full options table.
-- [Codegen plugin](../packages/graphql-mocks-codegen/README.md) — generating the
-  `SchemaTypeMap` and configuring the plugin.
+- [Runtime pages](../packages/graphql-mocks/_agents/docs/) — one page per task, and
+  [every option](../packages/graphql-mocks/_agents/docs/options.md) with the page that covers it.
+- [Codegen plugin](../packages/graphql-mocks-codegen/_agents/docs/01-install.md) — generating
+  the `SchemaTypeMap` and configuring the plugin.
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — working on the repo itself.

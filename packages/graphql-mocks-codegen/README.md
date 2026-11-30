@@ -1,28 +1,22 @@
+<!-- AI agents: read llms.txt and _agents/docs/ for the full, version-matched API. -->
+
 # @vantreeseba/graphql-mocks-codegen
 
-A [GraphQL Code Generator](https://the-guild.dev/graphql/codegen) plugin that
-emits a `SchemaTypeMap` — a `{ TypeName: GeneratedType }` map of every object type
-in your schema — so you can hand it to
-[`@vantreeseba/graphql-mocks`](../graphql-mocks)'s `buildMocks<TTypes>` and get
-typed mock pools back without a cast.
-
-New to the runtime? [How to use this library](https://github.com/cubicecho/graphql-mocks/blob/main/docs/getting-started.md)
-covers where the type map fits in.
+A [GraphQL Code Generator](https://the-guild.dev/graphql/codegen) plugin that emits a `SchemaTypeMap`,
+a `{ TypeName: GeneratedType }` map of every object type in your schema. Hand it to
+[`@vantreeseba/graphql-mocks`](https://github.com/cubicecho/graphql-mocks/blob/main/packages/graphql-mocks/README.md)'s
+`buildMocks<TTypes>` and the mock pools come back typed without a cast, with no map to keep in step by hand.
 
 ## Install
 
 ```bash
-npm install -D @vantreeseba/graphql-mocks-codegen
-# peer deps you already have for codegen
-npm install -D @graphql-codegen/cli @graphql-codegen/typescript
-# the runtime the type map is used with
-npm install @vantreeseba/graphql-mocks
+npm install --save-dev @vantreeseba/graphql-mocks-codegen @graphql-codegen/cli @graphql-codegen/typescript graphql
+npm install --save-dev @vantreeseba/graphql-mocks @faker-js/faker
 ```
 
-## Usage
+## Quick start
 
-Point the plugin at the same generated types file your `typescript` plugin (or
-the `client` preset) emits — by default it imports from `./graphql`.
+Emit the map beside the file your `typescript` plugin writes:
 
 ```ts
 // codegen.ts
@@ -31,13 +25,10 @@ import type { CodegenConfig } from '@graphql-codegen/cli';
 const config: CodegenConfig = {
   schema: './schema.graphql',
   generates: {
-    // your existing typed output
-    './src/__generated__/graphql.ts': {
-      plugins: ['typescript'],
-    },
-    // the type map, emitted alongside it
+    './src/__generated__/graphql.ts': { plugins: ['typescript'] },
     './src/__generated__/schema-type-map.ts': {
       plugins: ['@vantreeseba/graphql-mocks-codegen'],
+      config: { typesImportPath: './graphql.js' },
     },
   },
 };
@@ -45,50 +36,27 @@ const config: CodegenConfig = {
 export default config;
 ```
 
-Then type your mock pools straight off the generated map:
+Run `npx graphql-codegen`, then:
 
 ```ts
+// src/mocks.ts
+import { readFileSync } from 'node:fs';
 import { buildMocks } from '@vantreeseba/graphql-mocks';
-import type { SchemaTypeMap } from './__generated__/schema-type-map';
+import type { SchemaTypeMap } from './__generated__/schema-type-map.js';
 
-const mocks = buildMocks<SchemaTypeMap>(schema);
+export const mocks = buildMocks<SchemaTypeMap>(readFileSync('./schema.graphql', 'utf8'));
 
-mocks.User;                          // User[] — typed, no cast
-mocks.find('Todo', (t) => t.done);   // Todo | undefined — predicate item typed
+mocks.User; // User[], typed
 ```
 
-### Generated output
+## Documentation
 
-For a schema with `User` and `Todo` object types, the plugin emits:
+- [Install and configure](https://github.com/cubicecho/graphql-mocks/blob/main/packages/graphql-mocks-codegen/_agents/docs/01-install.md), with every option and the generated output
+- [Common mistakes](https://github.com/cubicecho/graphql-mocks/blob/main/packages/graphql-mocks-codegen/_agents/docs/common-mistakes.md)
+- [How to use graphql-mocks](https://github.com/cubicecho/graphql-mocks/blob/main/docs/getting-started.md), which shows where the map fits in
+- [Index for agents](https://cdn.jsdelivr.net/npm/@vantreeseba/graphql-mocks-codegen/llms.txt), as `llms.txt`
+- [Changelog](https://github.com/cubicecho/graphql-mocks/blob/main/CHANGELOG.md)
 
-```ts
-import type * as Types from './graphql';
+## License
 
-export type SchemaTypeMap = {
-  Todo: Types.Todo;
-  User: Types.User;
-};
-```
-
-The map KEY is the raw GraphQL type name (what the mock pools are keyed by at
-runtime); the VALUE references the generated TS type via codegen's own naming
-convention, so it stays correct even if you change `namingConvention`. Root
-operation types (`Query`/`Mutation`/`Subscription`) and introspection types are
-excluded; entries are sorted for deterministic output.
-
-## Configuration
-
-All options are optional strings:
-
-| Option | Default | Description |
-|---|---|---|
-| `typeMapName` | `SchemaTypeMap` | Name of the generated type-map type. |
-| `typesImportPath` | `./graphql` | Module the generated TS types are imported from. |
-| `typesNamespace` | `Types` | Namespace alias the generated types are imported under. |
-
-```ts
-'./src/__generated__/schema-type-map.ts': {
-  plugins: ['@vantreeseba/graphql-mocks-codegen'],
-  config: { typeMapName: 'MockTypes', typesImportPath: '../gen/types' },
-},
-```
+[MIT](https://github.com/cubicecho/graphql-mocks/blob/main/packages/graphql-mocks-codegen/LICENSE)

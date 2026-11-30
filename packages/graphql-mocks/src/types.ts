@@ -837,9 +837,8 @@ export interface BuildMocksOptions<
    * `mocks.mockOperation(UserByIdQuery)` still returns a random pooled user.
    *
    * Arguments are matched only by exact field name; there is no `authorId` -> `author.id`
-   * traversal. When a root field returns a wrapper type (`{ totalCount, results }`) the entity
-   * list sits below the arguments and cannot be reached — use `mockOperation(doc, (vars) => …)`
-   * with the exported `paginate`/`searchItems` there instead.
+   * traversal. When a root field returns a wrapper type (`{ totalCount, results }`) or a Relay
+   * connection, they are applied to the list inside it — see {@link ArgMatchingOptions.unwrap}.
    *
    * @default false
    */

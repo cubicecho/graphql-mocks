@@ -3,3 +3,5 @@ dist/
 coverage/
 *.lcov
 __integration_tmp__/
+packages/*/llms.txt
+packages/*/_agents/docs/exports/

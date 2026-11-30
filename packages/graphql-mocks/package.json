@@ -34,13 +34,18 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "llms.txt",
+    "_agents/docs"
   ],
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
     "build": "tsc",
+    "llms": "agent-docs llms",
+    "docs:check": "agent-docs check",
+    "prepack": "npm run build && agent-docs llms",
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc -p tsconfig.tests.json",
     "test": "vitest run",
