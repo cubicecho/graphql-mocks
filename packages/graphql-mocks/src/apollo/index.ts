@@ -186,7 +186,7 @@ function stableKey(value: unknown, seen: Set<object> = new Set()): string | null
  *
  * Keyed by the factory itself (weakly, so an unmounted story file's graphs go with it), then by
  * the stringified config, so two states of the same story share one graph and a story that asks
- * for `qa: 'i18n'` gets its own.
+ * for `qa: 'unicodeText'` gets its own.
  */
 const graphCache = new WeakMap<MockGraphFactory, Map<string, MockResult>>();
 
@@ -288,7 +288,7 @@ function graphFor(source: MockClientSource, parameter: MockClientParameter): Moc
  *
  * ```ts
  * resolveMockClient(factory, 'loading');
- * resolveMockClient(factory, { state: 'errored', target: 'Users', qa: 'i18n' });
+ * resolveMockClient(factory, { state: 'errored', target: 'Users', qa: 'unicodeText' });
  * ```
  *
  * `base` is the decorator-level configuration the parameter is layered over: plain options are

@@ -2,7 +2,7 @@
  * A [GraphQL Code Generator](https://the-guild.dev/graphql/codegen) plugin that
  * emits a `SchemaTypeMap` — a `{ TypeName: GeneratedType }` map of every object
  * type in your schema — so you can hand it to
- * [`@vantreeseba/graphql-mocks`](../graphql-mocks)'s `buildMocks<TTypes>` and get
+ * [`@vantreeseba/graphql-mocks`](https://github.com/cubicecho/graphql-mocks)'s `buildMocks<TTypes>` and get
  * typed mock pools back without a cast:
  *
  * ```ts

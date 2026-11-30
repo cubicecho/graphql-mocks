@@ -278,12 +278,15 @@ function stampTotal<T>(rows: readonly T[], field: string, total: number): T[] {
  *   {
  *     match: { type: 'Query', field: 'searchPosts' },
  *     data: (ctx) => {
- *       const { items, matchedCount } = paginateArgs(ctx.pool, ctx, { searchFields: ['title'] });
+ *       const { items, matchedCount } = paginateArgs(mocks.Post, ctx, { searchFields: ['title'] });
  *       return { results: items, totalCount: matchedCount };
  *     },
  *   },
  * ]
  * ```
+ *
+ * `ctx.pool` is the pool of the field's own return type: the rows for a field that returns a
+ * list, the wrappers for one that returns `{ results, totalCount }` as above.
  *
  * The argument names come from the same lists the argument matcher uses, so a handler and the
  * matcher read `skip`/`offset`, `limit`/`first`/`take` and `search`/`query`/`q` alike.

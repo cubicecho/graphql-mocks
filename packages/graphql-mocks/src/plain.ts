@@ -13,9 +13,9 @@ import {
 /**
  * Pooled objects are wired into a graph, and with `relations: { _reciprocal: true }` that graph
  * contains cycles: `user.todos[0].user` is the user again. Anything that walks a mock generically
- * — `JSON.stringify`, a snapshot, a deep-equality assertion, `structuredClone` — needs a cycle
- * guard, and the failure (`RangeError: Maximum call stack size exceeded`) shows up far from the
- * mocking code. These two helpers are the guard, so a caller never has to write one.
+ * — `JSON.stringify`, a validation pass — needs a cycle guard, and the failure (`TypeError:
+ * Converting circular structure to JSON`, or a `RangeError` from a recursive walk) shows up far
+ * from the mocking code. These two helpers are the guard, so a caller never has to write one.
  */
 
 /** What replaces a reference back to an object already open on the current path. */
@@ -66,7 +66,7 @@ function stubOf(value: Record<string, unknown>): unknown {
  *
  * ```ts
  * const mocks = buildMocks(schema, { relations: { _reciprocal: true } });
- * JSON.stringify(toPlain(mocks.User[0])); // no RangeError
+ * JSON.stringify(toPlain(mocks.User[0])); // no TypeError
  * ```
  *
  * Two objects that merely appear twice are both copied in full; only a genuine cycle — the same
