@@ -13,8 +13,9 @@ cd graphql-mocks
 npm install
 ```
 
-Node 24 is what CI runs. TypeScript 5, strict, **ESM only** — relative imports
-carry their `.js` extension because the packages compile under `NodeNext`.
+Node 24 is what CI runs. TypeScript 5, strict, and ESM — relative imports carry their
+`.js` extension because the packages compile under `NodeNext`. The codegen package also
+builds CommonJS, because the `graphql-codegen` command requires its plugins.
 
 ## The commands
 
@@ -28,6 +29,8 @@ npm run coverage     # vitest with v8 coverage
 npm run build        # compile every package to its own dist/
 npm run check        # biome lint + format check (whole repo)
 npm run format       # biome format --write
+npm run llms         # write each package's llms.txt (gitignored; prepack writes it too)
+npm run docs:check   # page sizes, links, READMEs and what ships; run llms first
 ```
 
 Scope any of them to one package with `-w`:
@@ -38,7 +41,8 @@ npx vitest run packages/graphql-mocks/src/qa.test.ts
 ```
 
 CI runs exactly this, in this order: `biome check .`, `typecheck`,
-`typecheck:tests`, `test`, `coverage`, `build`. Running `npm run check && npm run
+`typecheck:tests`, `test`, `coverage`, `build`, then `llms`, `docs:check` and the
+packages' contents. Running `npm run check && npm run
 typecheck && npm run typecheck:tests && npm test` locally covers all of it bar
 the build.
 
@@ -62,6 +66,10 @@ packages/
       qa.ts / qaSets.ts     QA mode: presets, weird-value corpora, one pool per preset
       requestHandler.ts     graph-backed handler answering any operation
       apolloMocks.ts        MockedProvider mock builders
+      aliases.ts            extra names for a field
+      fieldOverrides.ts     overrides keyed by field name
+      fixtures.ts           literal pools
+      scalarFromPath.ts     scalar mockers from a faker path
       mockScenarios.ts      default/loading/errored handler options
       operationsFrom.ts     variants keyed by a document module's exports
       validateMocks.ts      checks for mock shapes that fail silently
@@ -79,8 +87,8 @@ codegen package, where they live in `test/`.
 ## Conventions
 
 - **Exports** go through each package's `src/index.ts`. Adding a public export
-  means documenting it in that package's README, and usually in `llms.txt` and
-  `context7.json` too.
+  means a doc comment on it and a page in that package's `_agents/docs/`, which ships.
+  `llms.txt` is generated from both.
 - **No lodash.** Inline whatever string or array utility you need.
 - **Formatting is Biome's** — 2-space indent, 100-column lines, single quotes,
   trailing commas. Don't hand-format; run `npm run check` (or
