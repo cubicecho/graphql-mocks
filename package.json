@@ -22,12 +22,15 @@
     "typecheck:tests": "npm run typecheck:tests --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "coverage": "npm run coverage --workspaces --if-present",
+    "llms": "npm run llms --workspaces --if-present",
+    "docs:check": "npm run docs:check --workspaces --if-present && agent-docs check",
     "format": "biome format --write .",
     "lint": "biome lint .",
     "check": "biome check ."
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
+    "@cubicecho/agent-docs": "^0.2.1",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/exec": "^7.1.0",
