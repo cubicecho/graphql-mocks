@@ -1,3 +1,10 @@
+# [5.2.0](https://github.com/cubicecho/graphql-mocks/compare/v5.1.0...v5.2.0) (2026-11-30)
+
+
+### Features
+
+* ship agent docs in the packages ([e94cef0](https://github.com/cubicecho/graphql-mocks/commit/e94cef0178f55093ecdd2f3da33285ab5b920d23))
+
 # [5.1.0](https://github.com/cubicecho/graphql-mocks/compare/v5.0.0...v5.1.0) (2026-09-21)
 
 
